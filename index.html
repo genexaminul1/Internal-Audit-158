@@ -272,7 +272,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
 /* ================= CONFIG ================= */
 const SHEET_ID = "182Hkwni6XJOrn67tn0_b6fjg0GexvI22Le9B4C1Y3yk";
 const GID = "736684145";
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
 const REFRESH_MS = 5 * 60 * 1000;
 const NA_VALUES = new Set(["","n/a","n\\a","na","none","nil","-","null"]);
 
@@ -373,6 +373,11 @@ async function loadData(isRefresh){
     const csv = await res.text();
     const parsed = Papa.parse(csv, { header:true, skipEmptyLines:true });
     const rows = parsed.data.map(cleanRow).filter(r=>r && r.agent && r.dateObj);
+    // Row ache kintu kichui parse hoyni = header mile na; chupchap blank na dekhiye janao
+    if(parsed.data.length && !rows.length){
+      alert("Sheet load hoyeche, kintu kono row pora jayni. Column header check korun.\nPawa headers: " + (parsed.meta.fields||[]).join(", "));
+      throw new Error("Header mismatch");
+    }
     RAW = rows;
     populateFilterOptions();
     renderAll();
@@ -389,7 +394,8 @@ async function loadData(isRefresh){
 function cleanRow(r){
   const o = {};
   Object.keys(r).forEach(k=>{ o[k.trim()] = typeof r[k]==="string" ? r[k].trim() : r[k]; });
-  const agent = norm(o["Agent ID"]);
+  // Sheet-e agent column-er header "Agent ID" ba "Column 2" hote pare
+  const agent = norm(o["Agent ID"] || o["Column 2"]);
   const evaluator = norm(o["Evaluator ID"]);
   if(!agent) return null;
   let dateStr = norm(o["Date"]) || norm(o["Timestamp"]);
