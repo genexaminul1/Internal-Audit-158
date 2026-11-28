@@ -124,6 +124,25 @@ tbody tr:hover{background:var(--card2);}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
 ::-webkit-scrollbar{height:8px;width:8px;}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+
+/* ---- refresh ---- */
+body.dark{--bg:#080c1a; --card:rgba(24,33,62,.72); --card2:#1a2344; --border:rgba(129,140,248,.22);}
+body.dark{background:radial-gradient(900px 500px at 0% 0%,rgba(124,58,237,.22),transparent 60%),radial-gradient(900px 500px at 100% 10%,rgba(6,182,212,.18),transparent 60%),var(--bg) fixed;}
+header.top{border:none;border-radius:20px;padding:22px 24px;background:linear-gradient(120deg,#4f46e5,#7c3aed 50%,#0891b2);background-size:200% 200%;animation:flow 12s ease infinite;color:#fff;box-shadow:0 18px 40px rgba(79,70,229,.3);}
+header.top .brand p{color:rgba(255,255,255,.82);} header.top .brand .dot{background:#fff;box-shadow:0 0 12px #fff;}
+header.top .btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff;} header.top .btn.primary{background:#fff;color:#312e81;}
+@keyframes flow{0%,100%{background-position:0 50%;}50%{background-position:100% 50%;}}
+.kpi{border-radius:18px;} .kpi .val{font-size:32px;font-variant-numeric:tabular-nums;}
+.delta{font-size:11px;margin-top:6px;color:var(--sub);font-weight:700;} .delta.good{color:var(--good);} .delta.bad{color:var(--bad);}
+.card,.insight-card{border-radius:18px;backdrop-filter:blur(8px);min-width:0;}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:50;padding:10px 0;margin-bottom:14px;background:var(--bg);}
+.tabs button,.chips button{background:var(--card2);border:1px solid var(--border);color:var(--sub);border-radius:999px;padding:9px 16px;font-weight:700;font-size:13px;white-space:nowrap;transition:.2s;}
+.tabs button.on,.chips button.on{background:linear-gradient(135deg,#6366f1,#0891b2);color:#fff;border-color:transparent;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;} .chips .note{margin:0;}
+section[hidden]{display:none !important;} section:not([hidden]){animation:riseIn .45s ease both;}
+.bar{display:inline-block;width:90px;height:7px;border-radius:9px;background:var(--border);vertical-align:middle;} .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#fbbf24,#fb7185);}
+@media(prefers-reduced-motion:reduce){*{animation:none !important;}}
+#topicTable td:first-child{white-space:normal;min-width:260px;}
 </style>
 </head>
 <body>
@@ -166,21 +185,34 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     <div class="fitem reset"><button class="btn" id="resetBtn">✕ Reset filters</button></div>
   </div>
 
+  <div class="chips" id="rangeChips">
+    <button data-r="0" class="on">All time</button><button data-r="7">Last 7 days</button><button data-r="30">Last 30 days</button><button data-r="90">Last 90 days</button>
+    <span class="note">Chart-er bar-e click korle filter hoy</span>
+  </div>
+
   <div class="kpi-grid">
     <div class="kpi accent"><div class="lbl">Total Audits</div><div class="val" id="kTotal">-</div><div class="sub">In current filter</div></div>
     <div class="kpi bad"><div class="lbl">Critical Error Fail</div><div class="val" id="kCEFail">-</div><div class="sub" id="kCEFailRate">-</div></div>
     <div class="kpi warn"><div class="lbl">STS Fail</div><div class="val" id="kSTSFail">-</div><div class="sub" id="kSTSFailRate">-</div></div>
     <div class="kpi good"><div class="lbl">Unique Agents Audited</div><div class="val" id="kAgents">-</div><div class="sub">Distinct Agent IDs</div></div>
     <div class="kpi"><div class="lbl">Active Evaluators</div><div class="val" id="kEvals">-</div><div class="sub">Distinct auditors</div></div>
-    <div class="kpi"><div class="lbl">Avg Call Duration</div><div class="val" id="kDur">-</div><div class="sub">mm:ss average</div></div>
+    <div class="kpi"><div class="lbl">Avg Call Duration</div><div class="val" id="kDur">-</div><div class="sub" id="kDurSub">mm:ss average</div></div>
   </div>
 
-  <section>
+  <nav class="tabs" id="tabs">
+    <button data-t="overview" class="on">📊 Overview</button>
+    <button data-t="deep">🔬 Deep Insights</button>
+    <button data-t="people">👥 People</button>
+    <button data-t="fails">🧩 Fail Analysis</button>
+    <button data-t="quality">🧹 Data Quality</button>
+  </nav>
+
+  <section data-tab="overview">
     <div class="sec-head"><h2>📊 Smart Insights</h2><span>Auto-generated from current filtered data</span></div>
     <div class="insights" id="insightsBox"></div>
   </section>
 
-  <section class="grid2">
+  <section class="grid2" data-tab="overview">
     <div class="card">
       <div class="sec-head"><h2>Daily Audit Volume & Critical Fail Trend</h2></div>
       <canvas id="chartDaily"></canvas>
@@ -191,7 +223,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     </div>
   </section>
 
-  <section class="grid2">
+  <section data-tab="fails"><div class="card"><div class="sec-head"><h2>🧠 Why Calls Fail</h2><span>Keyword-based estimate from error topic and remarks; one call can count in more than one group</span></div><canvas id="cReason"></canvas></div></section>
+  <section class="grid2" data-tab="fails">
     <div class="card">
       <div class="sec-head"><h2>🔎 Critical-Fail Error Topics</h2><span>Count of tagged topics when Critical Error = Fail</span></div>
       <canvas id="chartTopics"></canvas>
@@ -202,7 +235,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     </div>
   </section>
 
-  <section>
+  <section data-tab="people">
     <div class="card">
       <div class="sec-head">
         <h2>🧑‍💼 Evaluator Audit Count by Date</h2>
@@ -213,7 +246,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     </div>
   </section>
 
-  <section>
+  <section data-tab="people">
     <div class="sec-head">
       <h2>⏳ Pending Audit Tracker</h2>
       <span id="pendingAsOf">Based on latest audit date · rule: 2 Fail = stop, 1 Fail = +5 Pass needed, 0 Fail = 10 Pass needed</span>
@@ -222,12 +255,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     <p class="note">Calculated from full unfiltered data (not affected by filters above) so it always reflects true pending status. "Fail" here means Critical Error fail only.</p>
   </section>
 
-  <section>
+  <section data-tab="people">
     <div class="sec-head"><h2>🏆 Evaluator Performance</h2><span>Click column header to sort · includes daily & monthly pending audit counts</span></div>
     <div class="card table-wrap"><table id="evalTable"><thead></thead><tbody></tbody></table></div>
   </section>
 
-  <section>
+  <section data-tab="people">
     <div class="sec-head">
       <h2>👤 Agent Details <span class="lockicon" title="Evaluator identity intentionally hidden here">🔒</span></h2>
       <span>Evaluators here are peer agents auditing each other's calls — auditor identity is intentionally excluded from this view to keep evaluations unbiased. Click a row for drilldown.</span>
@@ -235,12 +268,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     <div class="card table-wrap"><table id="agentTable"><thead></thead><tbody></tbody></table></div>
   </section>
 
-  <section>
+  <section data-tab="fails">
     <div class="sec-head"><h2>🧩 Error Topic Breakdown</h2><span>Only rows where Critical Error = Fail</span></div>
     <div class="card table-wrap"><table id="topicTable"><thead></thead><tbody></tbody></table></div>
   </section>
 
-  <section>
+  <section data-tab="fails">
     <div class="sec-head">
       <h2>📸 Fail Call Snapshot <span class="lockicon" title="No auditor/QA name included">🔒</span></h2>
       <span>AI-organized English summary of failed-call remarks — Contact ID, Date & Topic only, no auditor/QA name</span>
@@ -257,6 +290,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 6px;}
     </div>
   </section>
 
+<section class="grid2" data-tab="deep"><div class="card"><div class="sec-head"><h2>📈 Weekly Fail Rate</h2><span>CE vs STS, week starting Sunday</span></div><canvas id="cWeekly"></canvas></div><div class="card"><div class="sec-head"><h2>🎯 Agent Risk Map</h2><span>Audit volume vs CE fail %</span></div><canvas id="cRisk"></canvas></div></section>
+<section data-tab="deep"><div class="card"><div class="sec-head"><h2>🚦 Agent Watchlist</h2><span>Last 30 days vs the 30 days before (CE fail %)</span></div><div class="table-wrap" id="watchBox"></div></div></section>
+<section class="grid2" data-tab="deep"><div class="card"><div class="sec-head"><h2>⏱ Call Duration vs Fail Rate</h2><span>Does call length matter?</span></div><canvas id="cDurB"></canvas></div><div class="card"><div class="sec-head"><h2>🕒 Audit Timing</h2><span>Audits by weekday and hour of submission</span></div><div class="matrix-wrap" id="hourBox"></div></div></section>
+<section class="grid2" data-tab="deep"><div class="card"><div class="sec-head"><h2>⚖️ Evaluator Calibration</h2><span>CE fail % found by each evaluator; a big gap may mean a calibration session is needed</span></div><canvas id="cCalib"></canvas></div><div class="card"><div class="sec-head"><h2>📅 Audit Lag</h2><span>Days between call date and audit date</span></div><canvas id="cLag"></canvas></div></section>
+<section data-tab="quality"><div class="card"><div class="sec-head"><h2>🧹 Entries To Fix In Sheet</h2><span>Row number matches the Google Sheet (current filter)</span></div><div class="table-wrap" id="dqBox"></div></div></section>
   <footer>Built with HTML, Chart.js & Google Sheets CSV · auto-refreshes every 5 minutes</footer>
 </div>
 
@@ -293,15 +331,21 @@ function normPassFail(v){
 }
 function parseTopics(str){
   if(isNA(str)) return [];
-  return str.split(/[,/;|]+/).map(t=>t.trim()).filter(t=>t && !isNA(t));
+  return str.replace(/\s+/g," ").split(/[;|]+/).map(t=>t.trim()).filter(t=>t && !isNA(t));
 }
+// Accepts 5:28, 05:28, 3.32, 3.4 (=3:40), 2 min 24 sec, 2:19w, 03:51/03:57 (first one), 3 (=3:00)
+// Returns null for blank or invalid entries (phone numbers, topic text, over 2 hours)
 function parseDurationToSec(str){
   if(isNA(str)) return null;
-  const parts = str.split(":").map(Number);
-  if(parts.some(isNaN)) return null;
-  if(parts.length===2) return parts[0]*60+parts[1];
-  if(parts.length===3) return parts[0]*3600+parts[1]*60+parts[2];
-  return null;
+  const t = String(str).trim().split("/")[0].trim().toLowerCase();
+  let m, sec = null;
+  if((m = t.match(/^(\d{1,3})\s*min\w*\s*(\d{1,2})\s*sec\w*$/))) sec = +m[2]<60 ? m[1]*60 + +m[2] : null;
+  else if((m = t.match(/^(\d{1,2}):(\d{2}):(\d{2})$/))) sec = m[1]*3600 + m[2]*60 + +m[3];
+  else if((m = t.match(/^(\d{1,3})[:.](\d{1,2})\s*[a-z]?$/))){
+    const ss = +m[2].padEnd(2,"0"); sec = ss<60 ? m[1]*60 + ss : null;
+  }
+  else if(/^\d{1,2}$/.test(t)) sec = t*60;
+  return (sec>0 && sec<=7200) ? sec : null;
 }
 function secToMMSS(sec){
   if(sec==null || isNaN(sec)) return "-";
@@ -372,12 +416,14 @@ async function loadData(isRefresh){
     if(!res.ok) throw new Error("HTTP "+res.status);
     const csv = await res.text();
     const parsed = Papa.parse(csv, { header:true, skipEmptyLines:true });
-    const rows = parsed.data.map(cleanRow).filter(r=>r && r.agent && r.dateObj);
+    const rows = parsed.data.map((r,i)=>{ const o = cleanRow(r); if(o) o.rowNo = i+2; return o; }).filter(r=>r && r.agent && r.dateObj);
     // Row ache kintu kichui parse hoyni = header mile na; chupchap blank na dekhiye janao
     if(parsed.data.length && !rows.length){
       alert("Sheet load hoyeche, kintu kono row pora jayni. Column header check korun.\nPawa headers: " + (parsed.meta.fields||[]).join(", "));
       throw new Error("Header mismatch");
     }
+    const label = {};
+    rows.forEach(r=>{ const t = r.callTopic.replace(/\s+/g," ").trim(), k = t.toLowerCase(); label[k] = label[k] || t; r.callTopic = label[k]; });
     RAW = rows;
     populateFilterOptions();
     renderAll();
@@ -401,6 +447,13 @@ function cleanRow(r){
   let dateStr = norm(o["Date"]) || norm(o["Timestamp"]);
   let dateObj = dateStr ? new Date(dateStr) : null;
   if(dateObj && isNaN(dateObj.getTime())) dateObj = null;
+  // Date typo (e.g. year 226, or far from submit time) hole Timestamp-er date use hobe
+  const ts = new Date(norm(o["Timestamp"]));
+  let badDate = "";
+  if(!isNaN(ts)){
+    const gap = dateObj ? (ts - dateObj)/86400000 : null;
+    if(gap===null || gap>31 || gap<-1){ badDate = norm(o["Date"]) || "(blank)"; dateObj = new Date(ts.getFullYear(), ts.getMonth(), ts.getDate()); }
+  }
   if(!dateObj) return null;
   return {
     timestamp: norm(o["Timestamp"]),
@@ -417,6 +470,9 @@ function cleanRow(r){
     errorTopicRaw: norm(o["Error Topic (If Any)"]),
     remarks: norm(o["Remarks (If Any)"]),
     durationSec: parseDurationToSec(o["Call Duration"]),
+    badDate,
+    durationRaw: norm(o["Call Duration"]),
+    callDate: new Date(norm(o["Calling Date & Time"])),
     callTopic: isNA(o["Call Topic"]) ? "Unspecified" : norm(o["Call Topic"])
   };
 }
@@ -442,6 +498,7 @@ function escAttr(s){ return escHtml(s); }
 /* ================= FILTERING ================= */
 function getFiltered(){
   return RAW.filter(r=>
+    (!filters.days || r.dateObj >= rangeStart(filters.days)) &&
     (filters.month==="all" || r.monthKey===filters.month) &&
     (filters.date==="all" || r.dateKey===filters.date) &&
     (filters.evaluator==="all" || r.evaluator===filters.evaluator) &&
@@ -471,6 +528,8 @@ function renderAll(){
   renderEvaluatorTable(rows);
   renderAgentTable(rows);
   renderTopicTable(rows);
+  renderDeep(rows);
+  renderDeltas();
 }
 
 /* ================= KPIs ================= */
@@ -504,6 +563,8 @@ function renderKPIs(rows){
   document.getElementById("kCEFailRate").textContent = pctStr(ceFail,total)+" fail rate";
   document.getElementById("kSTSFailRate").textContent = pctStr(stsFail,total)+" fail rate";
   document.getElementById("kDur").textContent = secToMMSS(avgDur);
+  const sortedD = [...durs].sort((a,b)=>a-b);
+  document.getElementById("kDurSub").textContent = durs.length ? `median ${secToMMSS(sortedD[Math.floor(durs.length/2)])} · ${total-durs.length} invalid/blank excluded` : "no valid duration";
 }
 
 /* ================= INSIGHTS ================= */
@@ -516,18 +577,10 @@ function renderInsights(rows){
     return;
   }
 
-  // Top failure topic
-  const topicCounts = {};
-  rows.filter(r=>r.ce==="Fail").forEach(r=>{
-    const topics = parseTopics(r.errorTopicRaw);
-    (topics.length? topics : ["Unspecified"]).forEach(t=> topicCounts[t]=(topicCounts[t]||0)+1);
-  });
-  const topicSorted = Object.entries(topicCounts).sort((a,b)=>b[1]-a[1]);
-  if(topicSorted.length){
-    const [topT, topC] = topicSorted[0];
-    const ceFailTotal = rows.filter(r=>r.ce==="Fail").length;
-    cards.push({cls:"bad", tag:"Top Failure Driver", txt:`<b>${escHtml(topT)}</b> is the most frequent critical-error topic with <b>${topC}</b> occurrences (${pctStr(topC,ceFailTotal)} of all critical fails).`});
-  }
+  // Top failure reason (keyword groups)
+  const failR = rows.filter(r=>r.ce==="Fail");
+  const top = REASONS.map(([n,re])=>[n, failR.filter(r=>re.test(r.errorTopicRaw+" "+r.remarks)).length]).sort((a,b)=>b[1]-a[1])[0];
+  if(top && top[1]) cards.push({cls:"bad", tag:"Top Failure Driver", txt:`<b>${top[0]}</b> appears in <b>${top[1]}</b> of ${failR.length} critical fails (${pctStr(top[1],failR.length)}), keyword-based estimate.`});
 
   // Most audited agent
   const agentCounts = {};
@@ -581,7 +634,7 @@ function renderInsights(rows){
     topicFail[r.callTopic].total++;
     if(r.ce==="Fail") topicFail[r.callTopic].fail++;
   });
-  const topicFailSorted = Object.entries(topicFail).filter(([,v])=>v.total>=2).map(([k,v])=>[k, pct(v.fail,v.total), v]).sort((a,b)=>b[1]-a[1]);
+  const topicFailSorted = Object.entries(topicFail).filter(([,v])=>v.total>=10).map(([k,v])=>[k, pct(v.fail,v.total), v]).sort((a,b)=>b[1]-a[1]);
   if(topicFailSorted.length && topicFailSorted[0][1]>0){
     const [name, rate, v] = topicFailSorted[0];
     cards.push({cls:"warn", tag:"Riskiest Call Topic", txt:`Calls about <b>${escHtml(name)}</b> show the highest critical-fail rate: <b>${rate.toFixed(1)}%</b> (${v.fail}/${v.total}).`});
@@ -677,7 +730,7 @@ function renderTopicChart(rows){
   destroyChart("topics");
   charts.topics = new Chart(document.getElementById("chartTopics"), {
     type:"bar",
-    data:{ labels: sorted.map(s=>s[0]), datasets:[{label:"Occurrences", data:sorted.map(s=>s[1]), backgroundColor:"#fb7185"}] },
+    data:{ labels: sorted.map(s=>s[0].length>45 ? s[0].slice(0,45)+"…" : s[0]), datasets:[{label:"Occurrences", data:sorted.map(s=>s[1]), backgroundColor:"#fb7185"}] },
     options:{ indexAxis:"y", responsive:true, plugins:{legend:{display:false}}, scales:{
       x:{ticks:{color:tc.text},grid:{color:tc.grid},beginAtZero:true},
       y:{ticks:{color:tc.text},grid:{color:tc.grid}}
@@ -982,6 +1035,7 @@ document.getElementById("themeBtn").onclick = ()=>{
 });
 document.getElementById("resetBtn").onclick = ()=>{
   filters = { month:"all", date:"all", evaluator:"all", agent:"all", ce:"all", sts:"all", topic:"all" };
+  setChip(0);
   ["fMonth","fDate","fEval","fAgent","fCE","fSTS","fTopic"].forEach(id=> document.getElementById(id).value="all");
   renderAll();
 };
@@ -1133,7 +1187,6 @@ function renderSnapshotTable(results, totalFail, shown, modeNote){
   document.getElementById("snapDownloadBtn").style.display = "inline-flex";
 }
 
-document.getElementById("snapGenBtn").addEventListener("click", generateFailSnapshot);
 document.getElementById("snapDownloadBtn").addEventListener("click", ()=>{
   const el = document.getElementById("snapCard");
   if(!el || typeof html2canvas === "undefined") return;
@@ -1144,6 +1197,117 @@ document.getElementById("snapDownloadBtn").addEventListener("click", ()=>{
     link.click();
   });
 });
+
+/* ================= DEEP INSIGHTS ================= */
+const DAY = 86400000;
+function latestDate(){ return RAW.reduce((m,r)=>(!m||r.dateObj>m)?r.dateObj:m, null); }
+function rangeStart(days){ const d = new Date(latestDate()); d.setDate(d.getDate()-days+1); d.setHours(0,0,0,0); return d; }
+const rate = (a,k="ce") => pct(a.filter(r=>r[k]==="Fail").length, a.length);
+function group(rows, fn){ const g={}; rows.forEach(r=>{ const k=fn(r); if(k!=null) (g[k]=g[k]||[]).push(r); }); return g; }
+function chart(key, id, type, labels, datasets, extra={}){
+  const tc = themeColors(); destroyChart(key);
+  const axis = {ticks:{color:tc.text},grid:{color:tc.grid},beginAtZero:true};
+  charts[key] = new Chart(document.getElementById(id), {type, data:{labels,datasets},
+    options:{responsive:true, plugins:{legend:{labels:{color:tc.text}}}, scales:{x:{...axis},y:{...axis}}, ...extra}});
+}
+const REASONS = [
+  ["Charge / pulse / fee not informed", /charg|pulse|fee\b|pay as|pay go|taka|\btk\b|চার্জ/i],
+  ["Wrong or incomplete information", /wrong|misinfo|incomplete|ভুল|bhul/i],
+  ["Information not shared", /didn'?t (share|mention|inform)|janan?y?[ei]?\s?(ni|hoy)|janayni|koreni|korenai|share kor|bole ?ni|mention kor/i],
+  ["Complaint handling", /complain/i],
+  ["Probing / verification", /verif|varific|confirm|jigesh|jante cha|location|\bask/i],
+  ["Process / modality not followed", /modality|process|proper/i],
+  ["Soft skill / behaviour", /silent|slang|hold|rude|tonality|behav/i]
+];
+function renderDeep(rows){
+  const week = group(rows, r=>{ const d=new Date(r.dateObj); d.setDate(d.getDate()-d.getDay()); d.setHours(0,0,0,0); return d.getTime(); });
+  const wk = Object.keys(week).sort((a,b)=>a-b);
+  chart("weekly","cWeekly","line", wk.map(k=>fmtDate(new Date(+k))), [
+    {label:"CE fail %", data:wk.map(k=>+rate(week[k]).toFixed(2)), borderColor:"#fb7185", tension:.35},
+    {label:"STS fail %", data:wk.map(k=>+rate(week[k],"sts").toFixed(2)), borderColor:"#fbbf24", tension:.35}]);
+
+  const ag = group(rows, r=>r.agent), names = Object.keys(ag);
+  chart("risk","cRisk","bubble", [], [{label:"Agent", backgroundColor:"rgba(129,140,248,.65)",
+    data:names.map(n=>({x:ag[n].length, y:+rate(ag[n]).toFixed(2), r:6+Math.min(14,ag[n].filter(r=>r.ce==="Fail").length/3), n}))}],
+    {plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>`${c.raw.n}: ${c.raw.x} audits, ${c.raw.y}% CE fail`}}},
+     onClick:(e,el)=>{ if(el.length) openAgentModal(names[el[0].index]); }});
+
+  // watchlist uses all filters on top of the full history of the shown rows
+  const end = latestDate(), cut = new Date(end - 29*DAY), prev = new Date(end - 59*DAY);
+  const watch = names.map(n=>{
+    const now = ag[n].filter(r=>r.dateObj>=cut), old = ag[n].filter(r=>r.dateObj>=prev && r.dateObj<cut);
+    return {n, now, old, d: now.length && old.length ? rate(now)-rate(old) : null};
+  }).filter(w=>w.now.length).sort((a,b)=>rate(b.now)-rate(a.now));
+  document.getElementById("watchBox").innerHTML = watch.length ? `<table><thead><tr><th>Agent</th><th>Audits (30d)</th><th>CE fail % (30d)</th><th>Previous 30d</th><th>Change</th></tr></thead><tbody>${watch.map(w=>`<tr><td>${escHtml(w.n)}</td><td>${w.now.length}</td><td><div class="bar"><i style="width:${Math.min(100,rate(w.now)*5)}%"></i></div> ${rate(w.now).toFixed(1)}%</td><td>${w.old.length?rate(w.old).toFixed(1)+"%":"-"}</td><td>${w.d==null?"-":`<span class="badge ${w.d>0.5?"fail":w.d<-0.5?"pass":"na"}">${w.d>0?"▲":"▼"} ${Math.abs(w.d).toFixed(1)} pt</span>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No data</p>`;
+
+  const B = [["< 3 min",0,180],["3-5 min",180,300],["5-8 min",300,480],["8+ min",480,1e9]];
+  const bs = B.map(([,a,b])=>rows.filter(r=>r.durationSec!=null && r.durationSec>=a && r.durationSec<b));
+  chart("durb","cDurB","bar", B.map((b,i)=>`${b[0]} (${bs[i].length})`), [{label:"CE fail %", data:bs.map(x=>+rate(x).toFixed(2)), backgroundColor:"#22d3ee", borderRadius:8}]);
+
+  const D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], H={}; let max=0; const hours=new Set();
+  rows.forEach(r=>{ const t=new Date(r.timestamp); if(isNaN(t)) return; const h=t.getHours(), k=t.getDay()+"-"+h; hours.add(h); H[k]=(H[k]||0)+1; max=Math.max(max,H[k]); });
+  const hs=[...hours].sort((a,b)=>a-b);
+  document.getElementById("hourBox").innerHTML = `<table class="matrix"><thead><tr><th>Day</th>${hs.map(h=>`<th>${h}h</th>`).join("")}</tr></thead><tbody>${D.map((d,i)=>`<tr><td class="evname">${d}</td>${hs.map(h=>{const v=H[i+"-"+h]||0; return `<td title="${d} ${h}:00 = ${v}" style="background:${v?`rgba(129,140,248,${.15+.8*v/max})`:"transparent"};min-width:24px;height:26px"></td>`;}).join("")}</tr>`).join("")}</tbody></table>`;
+
+  const ev = group(rows, r=>r.evaluator), en = Object.keys(ev).sort((a,b)=>rate(ev[b])-rate(ev[a]));
+  chart("calib","cCalib","bar", en, [{label:"CE fail %", data:en.map(n=>+rate(ev[n]).toFixed(2)), backgroundColor:"#818cf8", borderRadius:8},
+    {type:"line", label:"Team average", data:en.map(()=>+rate(rows).toFixed(2)), borderColor:"#fbbf24", pointRadius:0}]);
+
+  const L=["Same day","1 day","2-3 days","4-7 days","8+ days"], lc=[0,0,0,0,0];
+  rows.forEach(r=>{ const n=Math.round((r.dateObj-r.callDate)/DAY); if(!(n>=0)) return; lc[n===0?0:n===1?1:n<=3?2:n<=7?3:4]++; });
+  chart("lag","cLag","bar", L, [{label:"Audits", data:lc, backgroundColor:"#34d399", borderRadius:8}]);
+
+  const fails = rows.filter(r=>r.ce==="Fail");
+  const rc = REASONS.map(([n,re])=>[n, fails.filter(r=>re.test(r.errorTopicRaw+" "+r.remarks)).length]);
+  rc.push(["Other / not described", fails.filter(r=>!REASONS.some(([,re])=>re.test(r.errorTopicRaw+" "+r.remarks))).length]);
+  rc.sort((a,b)=>b[1]-a[1]);
+  chart("reason","cReason","bar", rc.map(x=>x[0]), [{label:"Failed calls", data:rc.map(x=>x[1]), backgroundColor:"#fb7185", borderRadius:8}], {indexAxis:"y"});
+
+  const issues=[];
+  rows.forEach(r=>{
+    if(r.badDate) issues.push([r,"Audit date looks wrong (submit date used)", r.badDate]);
+    if(r.durationSec==null) issues.push([r,"Call Duration invalid/blank", r.durationRaw]);
+    if(isNaN(r.callDate)) issues.push([r,"Calling date unreadable",""]);
+    else if(r.callDate>r.dateObj) issues.push([r,"Call date is after audit date", fmtDate(r.callDate)+" > "+r.dateKey]);
+  });
+  document.getElementById("dqBox").innerHTML = issues.length ? `<p class="note">${issues.length} issue(s)</p><table><thead><tr><th>Sheet row</th><th>Date</th><th>Evaluator</th><th>Problem</th><th>Value</th></tr></thead><tbody>${issues.slice().reverse().map(([r,p,v])=>`<tr><td>${r.rowNo}</td><td>${r.dateKey}</td><td>${escHtml(r.evaluator)}</td><td>${p}</td><td>${escHtml(v||"(blank)")}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No issues found 🎉</p>`;
+}
+
+// last 7 days vs previous 7 days, shown under the KPI cards (respects non-date filters)
+function renderDeltas(){
+  const saved = {days:filters.days, month:filters.month, date:filters.date};
+  Object.assign(filters,{days:0,month:"all",date:"all"});
+  const all = getFiltered(); Object.assign(filters,saved);
+  const end = latestDate(), c = new Date(end-6*DAY), p = new Date(end-13*DAY);
+  const now = all.filter(r=>r.dateObj>=c), old = all.filter(r=>r.dateObj>=p && r.dateObj<c);
+  const set=(id,diff,unit,goodUp)=>{
+    const card=document.getElementById(id).closest(".kpi"); let el=card.querySelector(".delta");
+    if(!el){ el=document.createElement("div"); card.appendChild(el); }
+    const good = goodUp==null||diff===0 ? "" : ((diff>0)===goodUp ? "good":"bad");
+    el.className="delta "+good;
+    el.textContent = (now.length&&old.length) ? `${diff>0?"▲":diff<0?"▼":"•"} ${Math.abs(diff).toFixed(unit?1:0)}${unit} · 7d vs prior 7d` : "";
+  };
+  set("kTotal", now.length-old.length, "", null);
+  set("kCEFail", rate(now)-rate(old), " pt", false);
+  set("kSTSFail", rate(now,"sts")-rate(old,"sts"), " pt", false);
+}
+
+/* ================= TABS / CHIPS / CLICK-TO-FILTER ================= */
+function showTab(t){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+  document.querySelectorAll("section[data-tab]").forEach(x=>x.hidden = x.dataset.tab!==t);
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+function setChip(n){ filters.days=n; document.querySelectorAll("#rangeChips button").forEach(b=>b.classList.toggle("on", +b.dataset.r===n)); }
+document.querySelectorAll("#rangeChips button").forEach(b=>b.onclick=()=>{ setChip(+b.dataset.r); renderAll(); });
+document.getElementById("chartCallTopic").onclick = e=>{
+  const c=charts.callTopic, el=c.getElementsAtEventForMode(e,"nearest",{intersect:true},false);
+  if(!el.length) return;
+  filters.topic = c.data.labels[el[0].index]; document.getElementById("fTopic").value=filters.topic; renderAll();
+};
+showTab("overview");
+document.body.classList.add("dark");
+document.getElementById("themeBtn").textContent="☀️ Light";
 
 /* ================= INIT ================= */
 loadData(false);
